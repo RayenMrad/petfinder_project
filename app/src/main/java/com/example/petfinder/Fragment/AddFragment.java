@@ -44,8 +44,8 @@ public class AddFragment extends Fragment {
 
     // UI elements
     private CardView cardFound, cardLost;
-    private TextInputLayout tilDescription, tilDate, tilLocation, tilContact;
-    private TextInputEditText etDescription, etDate, etLocation, etContact;
+    private TextInputLayout tilDescription, tilDate, tilLocation, tilContact,tilPetName;
+    private TextInputEditText etDescription, etDate, etLocation, etContact,etPetName;
     private ImageView imgPreview;
     private CheckBox cbDog, cbCat, cbRabbit, cbOther;
     private Button btnSubmit;
@@ -101,11 +101,13 @@ public class AddFragment extends Fragment {
         tilDate = view.findViewById(R.id.tilDate);
         tilLocation = view.findViewById(R.id.tilLocation);
         tilContact = view.findViewById(R.id.tilContact);
+        tilPetName = view.findViewById(R.id.tilPetName);
 
         etDescription = (TextInputEditText) tilDescription.getEditText();
         etDate = (TextInputEditText) tilDate.getEditText();
         etLocation = (TextInputEditText) tilLocation.getEditText();
         etContact = (TextInputEditText) tilContact.getEditText();
+        etPetName = (TextInputEditText) tilPetName.getEditText();
 
         cbDog = view.findViewById(R.id.cbDog);
         cbCat = view.findViewById(R.id.cbCat);
@@ -248,6 +250,12 @@ public class AddFragment extends Fragment {
             return;
         }
 
+        String name = etPetName != null ? etPetName.getText().toString().trim() : "";
+        if (name.isEmpty()) {
+            Toast.makeText(getContext(), "Please enter the pet's name", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         String description = etDescription != null ? etDescription.getText().toString().trim() : "";
         if (description.isEmpty()) {
             Toast.makeText(getContext(), "Please add a description", Toast.LENGTH_SHORT).show();
@@ -259,8 +267,22 @@ public class AddFragment extends Fragment {
             return;
         }
 
+        // Date
+        String date = etDate != null ? etDate.getText().toString().trim() : "";
+        if (date.isEmpty()) {
+            Toast.makeText(getContext(), "Please select date and time", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Contact
+        String contact = etContact != null ? etContact.getText().toString().trim() : "";
+        if (contact.isEmpty()) {
+            Toast.makeText(getContext(), "Please provide contact information", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         String userId = mAuth.getCurrentUser() != null ? mAuth.getCurrentUser().getUid() : "anonymous";
-        Pet pet = new Pet(userId, description, species, selectedStatus);
+        Pet pet = new Pet(userId, name, species, selectedStatus, description, date, contact);
 
         // Ensure you have added the logic to save the image type in your Pet model as discussed before
         // pet.setImageType(selectedImageName);
@@ -288,6 +310,7 @@ public class AddFragment extends Fragment {
     }
 
     private void clearForm() {
+        if (etPetName != null) etPetName.setText("");
         if (etDescription != null) etDescription.setText("");
         if (etDate != null) etDate.setText("");
         if (etLocation != null) etLocation.setText("");
