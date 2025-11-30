@@ -30,15 +30,19 @@ import com.google.firebase.database.ValueEventListener;
 import java.util.ArrayList;
 import java.util.List;
 
-public class DiscoverFragment extends Fragment {
+public class DiscoverFragment extends Fragment  implements CategoryAdapter.OnCategorySelectedListener{
 
     private TextView foundText;
     private TextView lostText;
     private RecyclerView categoriesRecyclerView;
     private RecyclerView announcementsRecyclerView;
 
-    private AnnouncementAdapter announcementAdapter; // ⭐ Nouvelle variable
-    private DatabaseReference petsRef; // ⭐ Nouvelle variable Firebase
+    private AnnouncementAdapter announcementAdapter;
+    private CategoryAdapter categoryAdapter;
+
+    private String currentStatus = "Found";
+    private String currentSpecies = "Dog";
+    private DatabaseReference petsRef;
     private static final String TAG = "DiscoverFragment";
 
     private int colorWhite;
@@ -81,10 +85,21 @@ public class DiscoverFragment extends Fragment {
         setupAnnouncementsRecyclerView();
 
         // Load default
-        loadAnnouncements("Found");
+        selectTab(foundText, lostText, currentStatus);
+
+        if (categoryAdapter != null) {
+            categoryAdapter.setSelectedCategory(currentSpecies);
+        }
     }
 
-    private void selectTab(TextView selected, TextView unselected, String type) {
+    @Override
+    public void onCategorySelected(String categoryName) {
+        this.currentSpecies = categoryName; // Met à jour l'espèce
+        loadAnnouncements(currentStatus, currentSpecies); // Recharge les annonces
+    }
+
+
+    private void selectTab(TextView selected, TextView unselected, String status) {
         selected.setTextColor(colorWhite);
         selected.setBackgroundResource(selectedBackground);
         selected.setTypeface(null, Typeface.BOLD);
@@ -93,7 +108,8 @@ public class DiscoverFragment extends Fragment {
         unselected.setBackgroundResource(0);
         unselected.setTypeface(null, Typeface.BOLD);
 
-        loadAnnouncements(type);
+        this.currentStatus = status;
+        loadAnnouncements(currentStatus, currentSpecies);
     }
 
     private void setupCategoriesRecyclerView() {
@@ -104,11 +120,11 @@ public class DiscoverFragment extends Fragment {
         List<Category> categories = new ArrayList<>();
         categories.add(new Category("Dog", R.drawable.ic_dog_category));
         categories.add(new Category("Cat", R.drawable.ic_cat_category));
-        categories.add(new Category("Bird", R.drawable.ic_bird_category));
-        categories.add(new Category("Other", R.drawable.ic_other_category));
+        categories.add(new Category("Rabbit", R.drawable.ic_other_category));
+        categories.add(new Category("Other", R.drawable.other_icon));
 
-        CategoryAdapter adapter = new CategoryAdapter(getContext(), categories);
-        categoriesRecyclerView.setAdapter(adapter);
+        categoryAdapter = new CategoryAdapter(getContext(), categories, this);
+        categoriesRecyclerView.setAdapter(categoryAdapter);
     }
 
     private void setupAnnouncementsRecyclerView() {
@@ -123,7 +139,7 @@ public class DiscoverFragment extends Fragment {
     /**
      * Charge les annonces depuis Firebase, filtrées par statut.
      */
-    private void loadAnnouncements(String status) {
+    private void loadAnnouncements(String status,String species) {
         petsRef.orderByChild("status").equalTo(status).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -134,10 +150,11 @@ public class DiscoverFragment extends Fragment {
 
                     if (announcement != null && getContext() != null) {
 
-                        int imageRes = getPetImageResource(announcement.getImageType());
-                        announcement.setImageResourceId(imageRes);
-
-                        loadedAnnouncements.add(announcement);
+                        if (announcement.getSpecies() != null && announcement.getSpecies().equalsIgnoreCase(species)) {
+                            int imageRes = getPetImageResource(announcement.getImageType());
+                            announcement.setImageResourceId(imageRes);
+                            loadedAnnouncements.add(announcement);
+                        }
                     }
                 }
 
