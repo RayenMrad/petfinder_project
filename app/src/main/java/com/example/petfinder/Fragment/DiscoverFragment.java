@@ -4,6 +4,7 @@ package com.example.petfinder.Fragment;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,6 +21,11 @@ import com.example.petfinder.adapters.AnnouncementAdapter;
 import com.example.petfinder.adapters.CategoryAdapter;
 import com.example.petfinder.models.Announcement;
 import com.example.petfinder.models.Category;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +36,10 @@ public class DiscoverFragment extends Fragment {
     private TextView lostText;
     private RecyclerView categoriesRecyclerView;
     private RecyclerView announcementsRecyclerView;
+
+    private AnnouncementAdapter announcementAdapter; // ⭐ Nouvelle variable
+    private DatabaseReference petsRef; // ⭐ Nouvelle variable Firebase
+    private static final String TAG = "DiscoverFragment";
 
     private int colorWhite;
     private int colorGrayDark;
@@ -44,6 +54,9 @@ public class DiscoverFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        // Initialiser Firebase
+        petsRef = FirebaseDatabase.getInstance().getReference("pets");
 
         // Init Views
         foundText = view.findViewById(R.id.foundText);
@@ -60,15 +73,15 @@ public class DiscoverFragment extends Fragment {
         }
 
         // Clicks for Found / Lost tabs
-        foundText.setOnClickListener(v -> selectTab(foundText, lostText, "found"));
-        lostText.setOnClickListener(v -> selectTab(lostText, foundText, "lost"));
+        foundText.setOnClickListener(v -> selectTab(foundText, lostText, "Found"));
+        lostText.setOnClickListener(v -> selectTab(lostText, foundText, "Lost"));
 
         // Setup RecyclerViews
         setupCategoriesRecyclerView();
         setupAnnouncementsRecyclerView();
 
         // Load default
-        loadAnnouncements("found");
+        loadAnnouncements("Found");
     }
 
     private void selectTab(TextView selected, TextView unselected, String type) {
@@ -102,20 +115,63 @@ public class DiscoverFragment extends Fragment {
         announcementsRecyclerView.setLayoutManager(
                 new LinearLayoutManager(getContext(), LinearLayoutManager.VERTICAL, false)
         );
+        // Initialiser l'adaptateur avec une liste vide
+        announcementAdapter = new AnnouncementAdapter(getContext(), new ArrayList<>());
+        announcementsRecyclerView.setAdapter(announcementAdapter);
     }
 
+    /**
+     * Charge les annonces depuis Firebase, filtrées par statut.
+     */
     private void loadAnnouncements(String status) {
+        petsRef.orderByChild("status").equalTo(status).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                List<Announcement> loadedAnnouncements = new ArrayList<>();
 
-        List<Announcement> announcements = new ArrayList<>();
+                for (DataSnapshot petSnapshot : snapshot.getChildren()) {
+                    Announcement announcement = petSnapshot.getValue(Announcement.class);
 
-        if (status.equals("found")) {
-            announcements.add(new Announcement("Black Cat", "Found hiding under a car...", "May 26, 2024", "found", R.drawable.found2));
-            announcements.add(new Announcement("Parrot", "Found in a park...", "May 27, 2024", "found", R.drawable.found2));
-        } else {
-            announcements.add(new Announcement("Max (Dog)", "Lost near the school...", "May 25, 2024", "lost", R.drawable.found2));
+                    if (announcement != null && getContext() != null) {
+
+                        int imageRes = getPetImageResource(announcement.getImageType());
+                        announcement.setImageResourceId(imageRes);
+
+                        loadedAnnouncements.add(announcement);
+                    }
+                }
+
+                // Mettre à jour l'adaptateur avec les données réelles
+                if (announcementAdapter != null) {
+                    announcementAdapter.updateAnnouncements(loadedAnnouncements);
+                }
+
+                if (loadedAnnouncements.isEmpty()) {
+                    // Optionnel : Afficher un message "Pas d'annonces"
+                    Log.d(TAG, "No announcements found for status: " + status);
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Log.e(TAG, "Failed to load announcements: " + error.getMessage());
+                // Optionnel : Afficher un Toast d'erreur
+            }
+        });
+    }
+
+    private int getPetImageResource(String imageType) {
+        if (imageType == null) return R.drawable.other;
+
+        switch (imageType.toLowerCase()) {
+            case "dog":
+                return R.drawable.dog;
+            case "cat":
+                return R.drawable.cat;
+            case "rabbit":
+                return R.drawable.rabbit; // Remplacez si vous avez un drawable rabbit
+            default:
+                return R.drawable.other;
         }
-
-        AnnouncementAdapter adapter = new AnnouncementAdapter(getContext(), announcements);
-        announcementsRecyclerView.setAdapter(adapter);
     }
 }

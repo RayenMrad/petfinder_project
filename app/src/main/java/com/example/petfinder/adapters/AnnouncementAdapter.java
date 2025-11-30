@@ -45,19 +45,25 @@ public class AnnouncementAdapter extends RecyclerView.Adapter<AnnouncementAdapte
         Announcement announcement = announcements.get(position);
 
         // Affichage des données
-        holder.petName.setText("Name: " + announcement.getPetName());
-        holder.locationText.setText(announcement.getDescription()); // Description contient le lieu/détails
+        // 1. Nom : Utilise le champ 'name' de l'objet Pet
+        holder.petName.setText("Name: " + announcement.getName());
+
+        // 2. Lieu/Détails : Utilise la 'petDescription' du modèle Pet (qui contient la description du lieu/détail)
+        holder.locationText.setText(announcement.getPetDescription());
+
+        // 3. Date
         holder.dateText.setText(announcement.getDate());
 
-        // Logique de chargement d'image (Placeholder utilisé, comme dans votre version)
-        if (announcement.getImageUrl() != null && !announcement.getImageUrl().isEmpty()) {
-            // Utiliser Glide ici si vous l'avez : Glide.with(context).load(announcement.getImageUrl()).into(holder.petImage);
-
-            // Placeholder ou logique pour charger l'image locale (si vous avez utilisé la Solution 1)
-            holder.petImage.setImageResource(R.drawable.ic_dog_category);
+        // 4. Image : Utilise le champ imageResourceId mappé dans DiscoverFragment
+        if (announcement.getImageResourceId() != 0) {
+            holder.petImage.setImageResource(announcement.getImageResourceId());
         } else {
-            holder.petImage.setImageResource(R.drawable.ic_dog_category); // Placeholder par défaut
+            // Placeholder par défaut si l'ID est 0
+            holder.petImage.setImageResource(R.drawable.ic_other_category);
         }
+
+        // Optionnel : Afficher le statut (Found/Lost) si vous avez un champ TextView pour cela
+        // Note : Votre item_announcement.xml ne semble pas avoir de champ pour le statut, mais vous pouvez l'ajouter si besoin.
     }
 
     @Override

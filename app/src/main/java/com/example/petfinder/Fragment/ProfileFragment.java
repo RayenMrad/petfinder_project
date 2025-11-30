@@ -73,7 +73,7 @@ public class ProfileFragment extends Fragment {
         });
 
         // Dummy data
-        loadDummyAnnouncements();
+//        loadDummyAnnouncements();
     }
 
     private void openGallery() {
@@ -92,10 +92,10 @@ public class ProfileFragment extends Fragment {
         }
     }
 
-    private void loadDummyAnnouncements() {
-        // Add fake announcements for preview
-        announcementList.add(new Announcement("Black Cat", "Found hiding under a car...", "May 26, 2024", "found", R.drawable.found2));
-        announcementList.add(new Announcement("Parrot", "Found in a park...", "May 27, 2024", "found", R.drawable.found2));
-        adapter.notifyDataSetChanged();
-    }
+//    private void loadDummyAnnouncements() {
+//        // Add fake announcements for preview
+//        announcementList.add(new Announcement("Black Cat", "Found hiding under a car...", "May 26, 2024", "found", R.drawable.found2));
+//        announcementList.add(new Announcement("Parrot", "Found in a park...", "May 27, 2024", "found", R.drawable.found2));
+//        adapter.notifyDataSetChanged();
+//    }
 }
