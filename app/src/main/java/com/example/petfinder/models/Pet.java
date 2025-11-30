@@ -8,6 +8,8 @@ public class Pet {
     public String species;
     public String status;
 
+    private String imageType;
+
     public Pet() {
     }
 
@@ -16,6 +18,8 @@ public class Pet {
         this.name = name;
         this.species = species;
         this.status = status;
+        this.imageType = species.toLowerCase();
     }
 
+    public String getImageType() { return imageType; }
 }
